@@ -9,13 +9,13 @@ Developed and tested in QEMU/KVM and on real hardware (Intel N95 mini-PC, 4 core
 
 ## Screenshots
 
+| System Monitor | Isolated Browser (HTTPS, no cookies, no JS by default) |
+| :---: | :---: |
+| ![System Monitor](docs/screenshots/system.png) | ![Browser showing DuckDuckGo Lite](docs/screenshots/browser.png) |
+
 | Calculator | Notes (on RFS) |
 | :---: | :---: |
 | ![Calculator](docs/screenshots/calculator.png) | ![Notes](docs/screenshots/notes.png) |
-
-| Isolated Browser (HTTPS, no cookies, no JavaScript by default) |
-| :---: |
-| ![Browser showing DuckDuckGo Lite](docs/screenshots/browser.png) |
 
 ## Features
 
