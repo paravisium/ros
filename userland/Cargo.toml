@@ -1,0 +1,53 @@
+[package]
+name = "ros-user"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "terminal"
+path = "src/bin/terminal.rs"
+
+[[bin]]
+name = "bureau"
+path = "src/bin/bureau.rs"
+
+[[bin]]
+name = "fterminal"
+path = "src/bin/fterminal.rs"
+
+[[bin]]
+name = "moniteur"
+path = "src/bin/moniteur.rs"
+
+[[bin]]
+name = "ssh"
+path = "src/bin/ssh.rs"
+
+[[bin]]
+name = "distant"
+path = "src/bin/distant.rs"
+
+[dependencies]
+font8x8 = { version = "0.3", default-features = false, features = ["unicode"] }
+# Cryptographie (bibliothèques auditées RustCrypto / dalek, sans std ni allocation)
+sha2 = { version = "0.10.8", default-features = false }
+x25519-dalek = { version = "2.0.1", default-features = false, features = ["static_secrets"] }
+ed25519-dalek = { version = "2.1.1", default-features = false }
+chacha20 = { version = "0.9.1", default-features = false }
+poly1305 = { version = "0.8.0", default-features = false }
+
+[build-dependencies]
+fontdue = "0.9.3"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

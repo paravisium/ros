@@ -1,0 +1,16 @@
+[build]
+target = "x86_64-ros-js.json"
+
+[unstable]
+build-std = ["std", "panic_abort"]
+build-std-features = ["compiler-builtins-mem"]
+json-target-spec = true
+
+[target.x86_64-ros-js]
+rustflags = [
+  "-C", "relocation-model=static",
+  "--cfg", "polyval_force_soft", "--cfg", "aes_force_soft", "--cfg", "chacha20_force_soft",
+  "--cfg", "poly1305_force_soft", "--cfg", "curve25519_dalek_backend=\"serial\"",
+  "--cfg", "getrandom_backend=\"custom\"",
+  "-C", "link-arg=-Tlinker.ld",
+]

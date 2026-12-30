@@ -1,0 +1,14 @@
+[package]
+name = "banc"
+version = "0.1.0"
+edition = "2024"
+
+# Banc d'essai sur la machine de développement : met en page une vraie page
+# web avec le moteur du navigateur et l'enregistre en image.
+[dependencies]
+ros-user = { path = "../../userland" }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+zune-jpeg = { version = "0.4", default-features = false }
+
+[profile.release]
+opt-level = 2

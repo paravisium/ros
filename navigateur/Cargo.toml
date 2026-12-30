@@ -1,0 +1,25 @@
+[package]
+name = "navigateur"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Projet séparé : ses dépendances TLS ne sont liées qu'au navigateur.
+[dependencies]
+ros-user = { path = "../userland" }
+rustls = { version = "0.23", default-features = false, features = ["logging"] }
+rustls-rustcrypto = { version = "0.0.2-alpha", default-features = false, features = ["tls12", "alloc"] }
+webpki-roots = "0.26"
+getrandom = { version = "0.2", features = ["custom"] }
+linked_list_allocator = { version = "0.10", default-features = false, features = ["use_spin"] }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+zune-jpeg = { version = "0.4", default-features = false }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

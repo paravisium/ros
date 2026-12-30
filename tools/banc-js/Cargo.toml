@@ -1,0 +1,8 @@
+[package]
+name = "banc-js"
+version = "0.1.0"
+edition = "2024"
+
+# Banc d'essai du moteur JS sur la machine de développement (même code DOM).
+[dependencies]
+boa_engine = { version = "0.22", default-features = false, features = ["annex-b"] }

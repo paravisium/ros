@@ -1,0 +1,49 @@
+html, address, blockquote, body, dd, div, dl, dt, fieldset, figure, figcaption, footer, form, h1, h2, h3, h4, h5, h6,
+header, hgroup, hr, legend, main, nav, ol, p, pre, section, article, aside, ul, details, summary, center, dialog, menu,
+search, noscript, picture { display: block }
+head, script, style, link, meta, title, template, base, datalist, area, param, source, track, map, noembed, noframes,
+[hidden], input[type=hidden], option, optgroup, rp { display: none }
+picture, a, span { }
+li { display: list-item }
+table { display: table; border-collapse: separate }
+tr { display: table-row }
+thead, tbody, tfoot { display: table-row-group }
+td, th { display: table-cell; padding: 1px }
+caption { display: block; text-align: center }
+img, svg, video, canvas, iframe, embed, object, button, input, select, textarea, meter, progress, audio { display: inline-block }
+body { margin: 8px }
+p, dl, figure, blockquote, ul, ol, pre, menu { margin-top: 1em; margin-bottom: 1em }
+blockquote, figure { margin-left: 40px; margin-right: 40px }
+h1 { font-size: 2em; margin: .67em 0; font-weight: bold }
+h2 { font-size: 1.5em; margin: .83em 0; font-weight: bold }
+h3 { font-size: 1.17em; margin: 1em 0; font-weight: bold }
+h4 { margin: 1.33em 0; font-weight: bold }
+h5 { font-size: .83em; margin: 1.67em 0; font-weight: bold }
+h6 { font-size: .67em; margin: 2.33em 0; font-weight: bold }
+ul, ol, menu { padding-left: 40px }
+ul, menu { list-style-type: disc }
+ol { list-style-type: decimal }
+ul ul, ol ul { list-style-type: circle }
+li ul, li ol { margin-top: 0; margin-bottom: 0 }
+dd { margin-left: 40px }
+b, strong, th { font-weight: bold }
+th { text-align: center }
+a:link { color: #0000ee; text-decoration: underline }
+pre, code, kbd, samp, tt { font-family: monospace }
+pre { white-space: pre }
+small, sub, sup { font-size: smaller }
+big { font-size: larger }
+center { text-align: center }
+hr { border-top: 1px solid #a0a0a0; margin: .5em 0 }
+u, ins { text-decoration: underline }
+s, strike, del { text-decoration: line-through }
+mark { background: #ff0; color: #000 }
+input, textarea, select { padding: 2px 4px; border: 1px solid #8f8f9d; border-radius: 3px; background: #fff; color: #000; font-size: 13.33px }
+button, input[type=submit], input[type=button], input[type=reset] { padding: 2px 8px; border: 1px solid #8f8f9d; border-radius: 4px; background: #e9e9ed; color: #000; font-size: 13.33px; text-align: center }
+input[type=checkbox], input[type=radio] { padding: 0; border: 0; background: transparent; margin: 3px 4px }
+fieldset { margin: 0 2px; padding: .35em .75em .625em; border: 2px solid #c0c0c0 }
+legend { padding: 0 2px }
+details:not([open]) > :not(summary) { display: none }
+iframe { border: 2px solid #c0c0c0 }
+center table { text-align: left }
+center > table { margin-left: auto; margin-right: auto }

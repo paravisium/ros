@@ -1,0 +1,12 @@
+build/
+limine/
+kernel/target/
+kernel/target-test/
+userland/target/
+secrets/
+navigateur/target/
+moteur-js/target/
+tools/banc/target/
+tools/banc-js/target/
+tools/ssh-test/target/
+local.env

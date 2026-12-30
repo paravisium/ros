@@ -1,0 +1,12 @@
+[package]
+name = "ssh-test"
+version = "0.1.0"
+edition = "2024"
+
+# Banc d'essai sous Linux du serveur SSH de R OS (même code que dans l'OS),
+# pour le tester contre le vrai client OpenSSH avant tout démarrage sur le N95.
+[dependencies]
+ros-user = { path = "../../userland" }
+
+[profile.release]
+panic = "abort"
