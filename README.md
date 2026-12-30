@@ -87,6 +87,6 @@ docs/         Screenshots and documentation
 
 ## License
 
-Dual-licensed under either **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache-2.0** ([LICENSE-APACHE](LICENSE-APACHE)), at your option.
+Licensed under the **MIT License** ([LICENSE](LICENSE)).
 
 The Inter and JetBrains Mono fonts are distributed under the SIL Open Font License 1.1 ([userland/polices/LICENCES.md](userland/polices/LICENCES.md)).

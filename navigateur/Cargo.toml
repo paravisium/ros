@@ -2,7 +2,7 @@
 name = "navigateur"
 version = "0.1.0"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 # Projet séparé : ses dépendances TLS ne sont liées qu'au navigateur.
 [dependencies]
