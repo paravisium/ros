@@ -21,7 +21,7 @@ mon "device_add usb-mouse,bus=xhci.0,id=souris"
 for _ in $(seq 1 100); do grep -aq "souris     : port" "$LOG" 2>/dev/null && break; sleep 0.1; done
 sleep 1
 mon "screendump build/gui-1.ppm"
-taper "aide"
+taper "help"
 taper "mem"
 # déplacer la fenêtre « Terminal » : aller sur sa barre de titre, glisser vers la droite
 for _ in $(seq 1 20); do mon "mouse_move -40 -40"; sleep 0.02; done   # coin haut gauche

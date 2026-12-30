@@ -81,7 +81,7 @@ impl Notes {
 
     fn nom_liste(l: &str) -> Option<&str> {
         let l = l.trim();
-        if l.is_empty() || l.contains("fichier(s)") || l.starts_with("(aucun") {
+        if l.is_empty() || l.contains("file(s)") || l.contains("fichier(s)") || l.starts_with("(no ") || l.starts_with("(aucun") {
             return None;
         }
         l.split_whitespace().next()
@@ -94,7 +94,7 @@ impl Notes {
     fn charger_nom(&mut self, nom: &str, forcer: bool) {
         if self.modifie && !forcer {
             self.confirmer = true;
-            self.etat = "Document modifié : recliquez pour abandonner, ou enregistrez.";
+            self.etat = "Document modified: click again to discard, or save.";
             return;
         }
         self.confirmer = false;
@@ -107,27 +107,27 @@ impl Notes {
     fn ouvrir(&mut self) {
         let nom = core::str::from_utf8(&self.nom[..self.nom_len]).unwrap();
         if nom.is_empty() || nom.contains([' ', '/']) {
-            self.etat = "Saisissez un nom sans espace ni barre oblique.";
+            self.etat = "Enter a file name without spaces or slashes.";
             return;
         }
         let (len, etat) = match sys::fs_read(FICHIERS, nom, self.lecture) {
             Ok(d) if d.len() > LIMITE => {
-                self.etat = "Fichier trop grand pour Notes (64 Kio maximum).";
+                self.etat = "File too large for Notes (64 KiB maximum).";
                 return;
             }
             Ok(d) if core::str::from_utf8(d).is_ok_and(|s| {
                 s.chars().all(|c| !c.is_control() || matches!(c, '\t' | '\r' | '\n'))
             }) => {
                 self.donnees[..d.len()].copy_from_slice(d);
-                (d.len(), "Document ouvert.")
+                (d.len(), "Document opened.")
             }
             Ok(_) => {
-                self.etat = "Ce fichier ne contient pas de texte UTF-8 valide.";
+                self.etat = "This file does not contain valid UTF-8 text.";
                 return;
             }
-            Err(sys::ERR_FICHIER_ABSENT) => (0, "Nouveau document. Enregistrez-le pour créer le fichier."),
+            Err(sys::ERR_FICHIER_ABSENT) => (0, "New document. Save to create the file."),
             Err(_) => {
-                self.etat = "Lecture impossible. Vérifiez que le disque RFS est disponible.";
+                self.etat = "Read failed. Check that the RFS disk is available.";
                 return;
             }
         };
@@ -148,7 +148,7 @@ impl Notes {
     fn nouveau(&mut self) {
         if self.modifie && !self.confirmer {
             self.confirmer = true;
-            self.etat = "Document modifié : recliquez Nouveau pour abandonner.";
+            self.etat = "Document modified: click New again to discard.";
             return;
         }
         self.nom[..9].copy_from_slice(b"notes.txt");
@@ -162,7 +162,7 @@ impl Notes {
         self.peut_retablir = false;
         self.saisie_nom = true;
         self.nom_selectionne = true;
-        self.etat = "Nouveau document : choisissez un nom puis Ouvrir.";
+        self.etat = "New document: choose a name then click Open.";
     }
 
     fn memoriser(&mut self) {
@@ -175,7 +175,7 @@ impl Notes {
 
     fn defaire(&mut self) {
         if !self.peut_annuler || self.ouvert_len == 0 {
-            self.etat = "Rien à annuler.";
+            self.etat = "Nothing to undo.";
             return;
         }
         self.retablir[..self.len].copy_from_slice(&self.donnees[..self.len]);
@@ -187,13 +187,13 @@ impl Notes {
         self.curseur = self.annuler_curseur.min(self.len);
         self.peut_annuler = false;
         self.modifie = true;
-        self.etat = "Modification annulée.";
+        self.etat = "Change undone.";
         self.suivre_curseur();
     }
 
     fn refaire(&mut self) {
         if !self.peut_retablir || self.ouvert_len == 0 {
-            self.etat = "Rien à rétablir.";
+            self.etat = "Nothing to redo.";
             return;
         }
         self.annuler[..self.len].copy_from_slice(&self.donnees[..self.len]);
@@ -205,14 +205,14 @@ impl Notes {
         self.curseur = self.retablir_curseur.min(self.len);
         self.peut_retablir = false;
         self.modifie = true;
-        self.etat = "Modification rétablie.";
+        self.etat = "Change redone.";
         self.suivre_curseur();
     }
 
     fn enregistrer(&mut self) {
         if self.ouvert_len == 0 {
             if self.nom_len == 0 {
-                self.etat = "Ouvrez d’abord un document en saisissant son nom.";
+                self.etat = "Open a document first by entering its name.";
                 return;
             }
             self.ouvert = self.nom;
@@ -220,28 +220,28 @@ impl Notes {
         }
         let nom = core::str::from_utf8(&self.ouvert[..self.ouvert_len]).unwrap();
         if sys::fs_write(FICHIERS, nom, &self.donnees[..self.len]) < 0 {
-            self.etat = "Enregistrement impossible. Le texte reste ouvert.";
+            self.etat = "Save failed. The text remains open.";
             return;
         }
         self.modifie = false;
         self.confirmer = false;
-        self.etat = "Document enregistré.";
+        self.etat = "Document saved.";
         self.rafraichir_liste();
     }
 
     fn supprimer(&mut self) {
         if self.ouvert_len == 0 {
-            self.etat = "Aucun fichier ouvert.";
+            self.etat = "No file open.";
             return;
         }
         if !self.confirmer {
             self.confirmer = true;
-            self.etat = "Recliquez Supprimer pour effacer le fichier.";
+            self.etat = "Click Delete again to remove the file.";
             return;
         }
         let nom = core::str::from_utf8(&self.ouvert[..self.ouvert_len]).unwrap();
         if sys::fs_delete(FICHIERS, nom) < 0 {
-            self.etat = "Suppression impossible.";
+            self.etat = "Delete failed.";
             self.confirmer = false;
             return;
         }
@@ -250,7 +250,7 @@ impl Notes {
         self.ouvert_len = 0;
         self.modifie = false;
         self.confirmer = false;
-        self.etat = "Fichier supprimé.";
+        self.etat = "File deleted.";
         self.rafraichir_liste();
     }
 
@@ -265,9 +265,9 @@ impl Notes {
         if let Some(i) = trouve {
             self.curseur = i;
             self.suivre_curseur();
-            self.etat = "Occurrence suivante.";
+            self.etat = "Next match.";
         } else {
-            self.etat = "Aucune occurrence.";
+            self.etat = "No matches.";
         }
     }
 
@@ -358,7 +358,7 @@ impl Notes {
             }
             '\u{06}' => {
                 self.recherche = true;
-                self.etat = "Recherche : saisissez le texte puis Entrée.";
+                self.etat = "Find: type text then press Enter.";
                 return true;
             }
             '\u{0E}' => {
@@ -421,7 +421,7 @@ impl Notes {
             c if c == '\n' || c == '\t' || texte_saisi(c) => {
                 let s = c.encode_utf8(&mut b);
                 if self.len + s.len() > LIMITE {
-                    self.etat = "Limite de 64 Kio atteinte.";
+                    self.etat = "64 KiB limit reached.";
                     return true;
                 }
                 self.memoriser();
@@ -521,23 +521,23 @@ impl Notes {
         t.rect(0, 0, w, HAUT_BARRE, BARRE);
         t.rect(0, HAUT_BARRE, LISTE_L, h - HAUT_BARRE, 0x161618);
         for (x, l, titre) in [
-            (w - 96, 88, "Enregistrer"),
-            (w - 164, 60, "Ouvrir"),
-            (w - 244, 72, "Nouveau"),
-            (w - 324, 72, "Supprimer"),
-            (w - 396, 64, "Chercher"),
-            (w - 464, 60, if wrap_on { "Wrap" } else { "Brut" }),
+            (w - 96, 88, "Save"),
+            (w - 164, 60, "Open"),
+            (w - 244, 72, "New"),
+            (w - 324, 72, "Delete"),
+            (w - 396, 64, "Find"),
+            (w - 464, 60, if wrap_on { "Wrap" } else { "Raw" }),
         ] {
             t.rect_arrondi(x, 8, l, 28, 6, CHAMP, 255);
             t.ecrire(x + 6, 27, titre, TEXTE, &UI_GRAS, l - 12);
         }
         let nom = core::str::from_utf8(&self.nom[..self.nom_len]).unwrap();
         t.rect_arrondi(8, 8, LISTE_L - 16, 28, 6, if nom_sel { 0x28516A } else { CHAMP }, 255);
-        t.ecrire(14, 27, if nom.is_empty() { "Nom du fichier" } else { nom }, TEXTE, &UI, LISTE_L - 28);
+        t.ecrire(14, 27, if nom.is_empty() { "File name" } else { nom }, TEXTE, &UI, LISTE_L - 28);
         if recherche {
             let m = core::str::from_utf8(&self.motif[..self.motif_len]).unwrap();
             t.rect_arrondi(LISTE_L + 8, 8, 180, 28, 6, 0x28516A, 255);
-            t.ecrire(LISTE_L + 14, 27, if m.is_empty() { "Rechercher…" } else { m }, TEXTE, &UI, 168);
+            t.ecrire(LISTE_L + 14, 27, if m.is_empty() { "Find..." } else { m }, TEXTE, &UI, 168);
         }
         let liste = core::str::from_utf8(&self.liste[..self.liste_n]).unwrap_or("");
         let ouvert = core::str::from_utf8(&self.ouvert[..self.ouvert_len]).unwrap();
@@ -630,9 +630,9 @@ impl Notes {
         let mots = s.split_whitespace().count();
         let _ = write!(
             info,
-            "{}{}   {} car.  {} mots   {}",
+            "{}{}   {} chars  {} words   {}",
             ouvert,
-            if self.modifie { " • modifié" } else { "" },
+            if self.modifie { " • modified" } else { "" },
             s.chars().count(),
             mots,
             self.etat

@@ -1,92 +1,92 @@
 # R OS
 
-Système d'exploitation indépendant (ni Linux, ni POSIX) écrit en Rust `no_std` pour **x86_64 UEFI**.
-Il embarque son propre noyau (**Rcore**), une isolation stricte par capacités, un bureau graphique, des applications bureautiques et un navigateur web avec moteur JavaScript isolé.
+An independent operating system (not Linux, not POSIX) written from scratch in Rust `no_std` for **x86_64 UEFI**.
+It includes its own kernel (**Rcore**), strict capability-based isolation, a graphical desktop, productivity apps, and a web browser with an isolated JavaScript engine.
 
-Développé et testé dans QEMU/KVM ainsi que sur matériel réel (mini-PC Intel N95, 4 cœurs, 8 Go de RAM).
+Developed and tested in QEMU/KVM and on real hardware (Intel N95 mini-PC, 4 cores, 8 GiB RAM).
 
-![Bureau R OS](docs/screenshots/bureau.png)
+![R OS Desktop](docs/screenshots/desktop.png)
 
-## Aperçu
+## Screenshots
 
-| Calculatrice | Notes (sur RFS) |
+| Calculator | Notes (on RFS) |
 | :---: | :---: |
-| ![Calculatrice](docs/screenshots/calculatrice.png) | ![Notes](docs/screenshots/notes.png) |
+| ![Calculator](docs/screenshots/calculator.png) | ![Notes](docs/screenshots/notes.png) |
 
-| Navigateur isolé (HTTPS, sans cookie ni JS par défaut) |
+| Isolated Browser (HTTPS, no cookies, no JavaScript by default) |
 | :---: |
-| ![Navigateur DuckDuckGo Lite](docs/screenshots/navigateur.png) |
+| ![Browser showing DuckDuckGo Lite](docs/screenshots/browser.png) |
 
-## Fonctionnalités
+## Features
 
-### Noyau (Rcore)
-- **Démarrage et architecture** : démarrage UEFI via Limine (protocole implémenté dans `kernel/src/limine.rs`), SMP sur les 4 cœurs, GDT/TSS par cœur, piles IST dédiées (`#DF`, NMI, `#MC`).
-- **Mémoire et protections** : allocateur de pages physiques O(1), pagination 4 niveaux (HHDM en pages 2 Mio, W^X, NX, pages globales), SMEP, SMAP, UMIP et `CR0.WP`.
-- **Ordonnanceur et isolation** : x2APIC + timer TSC-deadline à 1 kHz, ordonnanceur préemptif multi-cœurs (~46 ns de commutation sur N95), espace utilisateur ring 3 (`syscall`/`sysret` en ~88 ns), un espace d'adressage par programme.
-- **Capacités et IPC** : table de poignées par tâche vérifiée à chaque appel système, IPC synchrone (~914 ns entre deux espaces d'adressage, réveil inter-cœurs par IPI), droit FPU/SSE/AVX accordé explicitement (`XSAVEOPT`). Une faute en ring 3 termine uniquement la tâche concernée.
+### Kernel (Rcore)
+- **Boot & architecture**: UEFI boot via Limine (protocol implemented in `kernel/src/limine.rs`), 4-core SMP, per-core GDT/TSS, dedicated IST stacks (`#DF`, NMI, `#MC`).
+- **Memory & protections**: O(1) physical page allocator, 4-level paging (2 MiB HHDM, W^X, NX, global pages), SMEP, SMAP, UMIP, and `CR0.WP`.
+- **Scheduler & isolation**: x2APIC + 1 kHz TSC-deadline timer, preemptive multi-core scheduler (~46 ns context switch on N95), ring 3 userspace (`syscall`/`sysret` in ~88 ns), per-process address spaces.
+- **Capabilities & IPC**: per-task handle table checked on every syscall, synchronous IPC (~914 ns across address spaces, cross-core IPI wakeup), explicit FPU/SSE/AVX capability (`XSAVEOPT`). A fault in ring 3 terminates only the offending task.
 
-### Matériel et stockage
-- **PCI et stockage** : énumération PCI, pilote SATA AHCI (DMA, table GPT, ~530 Mo/s séquentiel sur SSD N95) et système de fichiers persistant **RFS**.
-- **Périphériques** : contrôleur USB xHCI, clavier HID (disposition AZERTY française) et souris HID avec branchement à chaud, horloge temps réel CMOS.
-- **Réseau** : pilote Realtek RTL8168/8111H, Ethernet, ARP, IPv4, ICMP (ping), UDP, résolveur DNS et pile TCP.
+### Hardware & Storage
+- **PCI & storage**: PCI enumeration, SATA AHCI driver (DMA, GPT, ~530 MB/s sequential on N95 SSD), and persistent **RFS** filesystem.
+- **Peripherals**: USB xHCI controller, HID keyboard and mouse with hotplug support, CMOS real-time clock.
+- **Networking**: Realtek RTL8168/8111H NIC driver, Ethernet, ARP, IPv4, ICMP (ping), UDP, DNS resolver, and TCP stack.
 
-### Bureau et applications
-- **Architecture graphique** : chaque fenêtre tourne dans un programme isolé en ring 3 communiquant par mémoire partagée et anneau d'événements non bloquant. Rendu logiciel 1920×1080 avec polices pré-rendues (Inter et JetBrains Mono), barre de menus et Dock.
-- **Terminal** : commandes système (`aide`, `version`, `mem`, `cpu`, `taches`, `services`, `disque`, `reseau`, `temps`, `redemarrer`).
-- **Moniteur système** : charge par cœur, consommation mémoire et liste des processus isolés en temps réel.
-- **Notes** : éditeur de texte UTF-8 persistant sur RFS (ouverture, sauvegarde, recherche, annulation `Ctrl+Z` / `Ctrl+Y`).
-- **Calculatrice** : opérations courantes, pourcentage, mémoire (`MC`, `MR`, `M+`, `M−`) et saisie au clavier.
+### Desktop & Applications
+- **Graphical compositor**: each window runs in an isolated ring 3 process communicating through shared memory and a non-blocking event ring. 1920×1080 software rendering with pre-rendered fonts (Inter and JetBrains Mono), menu bar, and Dock.
+- **Terminal**: system commands (`help`, `version`, `mem`, `cpu`, `tasks`, `services`, `disk`, `net`, `uptime`, `ls`, `cat`, `write`, `rm`, `reboot`).
+- **System Monitor**: per-core CPU load, memory usage, and live isolated process list.
+- **Notes**: persistent UTF-8 text editor on RFS (open, save, find, undo/redo with `Ctrl+Z` / `Ctrl+Y`).
+- **Calculator**: arithmetic, percentage, memory (`MC`, `MR`, `M+`, `M−`), and keyboard input.
 
-### Navigateur web et JavaScript isolé
-- **Rendu et réseau** : HTTP/1.1, **TLS 1.3** avec vérification des certificats, moteur HTML/CSS, décodage d'images PNG, JPEG, GIF et BMP, recherche DuckDuckGo Lite intégrée à la barre d'adresse.
-- **Vie privée et sandbox** : aucun cookie ; JavaScript (**Boa**, en Rust) est désactivé par défaut et activable site par site. Il s'exécute dans un processus dédié (`moteur-js`) qui ne possède qu'une zone de mémoire partagée avec le navigateur — sans accès réseau, fichiers, écran ni entrées (`fetch`, `XMLHttpRequest` et `WebSocket` bloqués).
+### Web Browser & Isolated JavaScript
+- **Rendering & networking**: HTTP/1.1, **TLS 1.3** with certificate verification, custom HTML/CSS engine, PNG/JPEG/GIF/BMP image decoding, integrated DuckDuckGo Lite search from the address bar.
+- **Privacy & sandboxing**: no cookies; JavaScript (**Boa**, in Rust) is disabled by default and enabled per-site. It runs in a dedicated process (`js-engine`) whose only capability is a shared memory region with the browser — no network, files, screen, or input access (`fetch`, `XMLHttpRequest`, and `WebSocket` are blocked).
 
-### Accès à distance
-- **SSH-2** : échange de clés `curve25519-sha256` (`kex-strict`), signature `ssh-ed25519`, chiffrement `chacha20-poly1305@openssh.com`, authentification par clé publique uniquement.
-- **Bureau à distance (VNC)** : serveur RFB 3.3–3.8 accessible uniquement via tunnel SSH (`-L 5900:localhost:5900`), encodages brut et Hextile, injection clavier/souris.
+### Remote Access
+- **SSH-2**: `curve25519-sha256` (`kex-strict`), `ssh-ed25519`, `chacha20-poly1305@openssh.com`, public-key authentication only.
+- **Remote desktop (VNC)**: RFB 3.3–3.8 server accessible only through an SSH tunnel (`-L 5900:localhost:5900`), raw and Hextile encodings, keyboard/mouse injection.
 
-## Compiler et lancer
+## Build and Run
 
-Dépendances : `rustup` (nightly), `qemu-system-x86`, `ovmf`, `xorriso`, `git`, `make`. Limine est récupéré automatiquement lors de la première compilation.
-
-```bash
-make            # compile le noyau, l'espace utilisateur et génère build/ros.iso
-make run        # démarre dans QEMU/KVM en mode série (Ctrl-A X pour quitter)
-make test       # lance la suite de tests automatisés dans QEMU/KVM
-make test-gui   # démarre le bureau graphique dans QEMU et capture l'écran
-make gdb        # lance QEMU en pause en attente de GDB sur :1234
-```
-
-### Démarrage sur matériel réel (UEFI)
+Requirements: `rustup` (nightly), `qemu-system-x86`, `ovmf`, `xorriso`, `git`, `make`. Limine is fetched automatically on the first build.
 
 ```bash
-make esp-install   # installe R OS sur la partition EFI sans modifier l'OS par défaut
-make boot-once     # programme un démarrage unique (UEFI BootNext) puis redémarre
-make esp-uninstall # retire l'entrée UEFI de R OS
+make            # build kernel, userspace, and generate build/ros.iso
+make run        # boot in QEMU/KVM in serial mode (Ctrl-A X to quit)
+make test       # run automated test suite in QEMU/KVM
+make test-gui   # boot the graphical desktop in QEMU and capture screenshots
+make gdb        # start QEMU paused waiting for GDB on :1234
 ```
 
-## Structure du dépôt
+### Booting on Real Hardware (UEFI)
+
+```bash
+make esp-install   # install R OS on the EFI partition without changing the default OS
+make boot-once     # schedule a one-time boot (UEFI BootNext) and reboot
+make esp-uninstall # remove the R OS UEFI boot entry
+```
+
+## Repository Layout
 
 ```text
-kernel/       Noyau Rcore en Rust no_std (boot, mémoire, ordonnanceur, capacités, pilotes, réseau)
-userland/     Bureau graphique, terminal, moniteur système, Notes, Calculatrice, serveur SSH/VNC
-navigateur/   Navigateur web isolé (HTTP/TLS 1.3, DOM, CSS, mise en page, décodeur d'images)
-moteur-js/    Moteur JavaScript isolé (Boa) compilé pour la cible minimale R OS
-boot/         Configurations Limine (QEMU et partition EFI)
-scripts/      Tests QEMU/KVM, installation UEFI et préparation RFS
-tools/        Utilitaires de développement, bancs d'essai et capture VNC
-docs/         Captures d'écran et documentation
+kernel/       Rcore kernel in Rust no_std (boot, memory, scheduler, capabilities, drivers, net)
+userland/     Desktop compositor, terminal, system monitor, Notes, Calculator, SSH/VNC server
+navigateur/   Isolated web browser (HTTP/TLS 1.3, DOM, CSS, layout, image decoder)
+moteur-js/    Isolated JavaScript engine (Boa) built for the minimal R OS target
+boot/         Limine configurations (QEMU and EFI partition)
+scripts/      QEMU/KVM test scripts, UEFI install, and RFS setup
+tools/        Development utilities, test harnesses, and VNC screenshot tool
+docs/         Screenshots and documentation
 ```
 
-## Pistes d'évolution
+## Roadmap
 
-- Prise en charge des hubs USB
-- Décodage WebP/SVG et amélioration de la mise en page CSS dans le navigateur
+- USB hub support
+- WebP/SVG decoding and improved CSS layout in the browser
 - DNS-over-HTTPS
-- Durcissement de la pile TCP pour un usage serveur
+- TCP stack hardening for server workloads
 
-## Licence
+## License
 
-Double licence au choix : **MIT** ([LICENSE-MIT](LICENSE-MIT)) ou **Apache-2.0** ([LICENSE-APACHE](LICENSE-APACHE)).
+Dual-licensed under either **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache-2.0** ([LICENSE-APACHE](LICENSE-APACHE)), at your option.
 
-Les polices Inter et JetBrains Mono sont distribuées sous licence SIL Open Font License 1.1 ([userland/polices/LICENCES.md](userland/polices/LICENCES.md)).
+The Inter and JetBrains Mono fonts are distributed under the SIL Open Font License 1.1 ([userland/polices/LICENCES.md](userland/polices/LICENCES.md)).

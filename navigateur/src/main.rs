@@ -111,8 +111,8 @@ fn tcp_recevoir(c: u64, d: &mut [u8]) -> usize {
 /// Échange HTTPS : poignée de main TLS (certificat vérifié), envoi de la requête,
 /// réception de la réponse déchiffrée dans `page`. Renvoie la taille reçue.
 fn echange_tls(c: u64, hote: &str, requete: &[u8], page: &mut [u8]) -> Result<usize, &'static str> {
-    let nom = ServerName::try_from(String::from(hote)).map_err(|_| "nom de site invalide")?;
-    let mut conn = UnbufferedClientConnection::new(config_tls(), nom).map_err(|_| "TLS : initialisation impossible")?;
+    let nom = ServerName::try_from(String::from(hote)).map_err(|_| "invalid host name")?;
+    let mut conn = UnbufferedClientConnection::new(config_tls(), nom).map_err(|_| "TLS: initialization failed")?;
     let mut entree = vec![0u8; 128 * 1024];
     let mut entree_n = 0usize;
     let mut sortie = vec![0u8; 64 * 1024];
@@ -123,12 +123,12 @@ fn echange_tls(c: u64, hote: &str, requete: &[u8], page: &mut [u8]) -> Result<us
         let UnbufferedStatus { mut discard, state } = conn.process_tls_records(&mut entree[..entree_n]);
         match state.map_err(|e| erreur_tls(&e))? {
             ConnectionState::EncodeTlsData(mut s) => {
-                let n = s.encode(&mut sortie[sortie_n..]).map_err(|_| "TLS : tampon trop petit")?;
+                let n = s.encode(&mut sortie[sortie_n..]).map_err(|_| "TLS: buffer too small")?;
                 sortie_n += n;
             }
             ConnectionState::TransmitTlsData(s) => {
                 if !tcp_envoyer(c, &sortie[..sortie_n]) {
-                    return Err("connexion coupée");
+                    return Err("connection closed");
                 }
                 sortie_n = 0;
                 s.done();
@@ -136,15 +136,15 @@ fn echange_tls(c: u64, hote: &str, requete: &[u8], page: &mut [u8]) -> Result<us
             ConnectionState::BlockedHandshake => {
                 let n = tcp_recevoir(c, &mut entree[entree_n..]);
                 if n == 0 {
-                    return Err("TLS : le serveur a fermé la connexion");
+                    return Err("TLS: server closed connection");
                 }
                 entree_n += n;
             }
             ConnectionState::WriteTraffic(mut w) => {
                 if !envoye {
-                    let n = w.encrypt(requete, &mut sortie).map_err(|_| "TLS : chiffrement impossible")?;
+                    let n = w.encrypt(requete, &mut sortie).map_err(|_| "TLS: encryption failed")?;
                     if !tcp_envoyer(c, &sortie[..n]) {
-                        return Err("connexion coupée");
+                        return Err("connection closed");
                     }
                     envoye = true;
                 } else {
@@ -182,16 +182,16 @@ fn echange_tls(c: u64, hote: &str, requete: &[u8], page: &mut [u8]) -> Result<us
 fn erreur_tls(e: &rustls::Error) -> &'static str {
     use rustls::{CertificateError, Error};
     match e {
-        Error::InvalidCertificate(CertificateError::Expired) => "certificat expiré : page bloquée",
-        Error::InvalidCertificate(CertificateError::NotValidYet) => "certificat pas encore valide : page bloquée",
-        Error::InvalidCertificate(CertificateError::UnknownIssuer) => "certificat d'une autorité inconnue : page bloquée",
+        Error::InvalidCertificate(CertificateError::Expired) => "expired certificate: page blocked",
+        Error::InvalidCertificate(CertificateError::NotValidYet) => "certificate not yet valid: page blocked",
+        Error::InvalidCertificate(CertificateError::UnknownIssuer) => "unknown certificate authority: page blocked",
         Error::InvalidCertificate(CertificateError::NotValidForName) | Error::InvalidCertificate(CertificateError::NotValidForNameContext { .. }) => {
-            "certificat d'un autre site : page bloquée"
+            "certificate for another host: page blocked"
         }
-        Error::InvalidCertificate(_) => "certificat invalide : page bloquée",
-        Error::PeerIncompatible(_) => "TLS : serveur incompatible",
-        Error::AlertReceived(_) => "TLS : alerte du serveur",
-        _ => "TLS : erreur de protocole",
+        Error::InvalidCertificate(_) => "invalid certificate: page blocked",
+        Error::PeerIncompatible(_) => "TLS: incompatible server",
+        Error::AlertReceived(_) => "TLS: server alert",
+        _ => "TLS: protocol error",
     }
 }
 
@@ -257,10 +257,10 @@ fn analyser_url(u: &str) -> Option<Url<'_>> {
 /// Télécharge une page (HTTP en clair). Résultat dans `page` ; renvoie
 /// (code HTTP, taille, éventuelle redirection).
 fn telecharger(u: &Url, page: &mut [u8], redir: &mut [u8; 512]) -> Result<(u32, usize, usize), &'static str> {
-    let ip = dns(u.hote).ok_or("nom de domaine introuvable (DNS)")?;
+    let ip = dns(u.hote).ok_or("domain name not found (DNS)")?;
     let c = syscall(SYS_TCP_CONNECT, RESEAU, u32::from_be_bytes(ip) as u64, u.port as u64, 0);
     if c < 0 {
-        return Err("connexion impossible");
+        return Err("connection failed");
     }
     let c = c as u64;
     let mut req = [0u8; 1024];
@@ -268,7 +268,7 @@ fn telecharger(u: &Url, page: &mut [u8], redir: &mut [u8; 512]) -> Result<(u32, 
     let _ = core::fmt::Write::write_fmt(
         &mut w,
         format_args!(
-            "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 (R OS) Navigateur/0.1\r\nAccept: text/html,text/css,*/*;q=0.8\r\nAccept-Language: fr, en\r\nConnection: close\r\n\r\n",
+            "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 (R OS) Browser/0.1\r\nAccept: text/html,text/css,*/*;q=0.8\r\nAccept-Language: en, fr\r\nConnection: close\r\n\r\n",
             u.chemin, u.hote
         ),
     );
@@ -293,7 +293,7 @@ fn telecharger(u: &Url, page: &mut [u8], redir: &mut [u8; 512]) -> Result<(u32, 
         syscall(SYS_TCP_CLOSE, RESEAU, c, 0, 0);
     }
     // En-têtes
-    let fin = page[..total].windows(4).position(|x| x == b"\r\n\r\n").ok_or("réponse HTTP invalide")?;
+    let fin = page[..total].windows(4).position(|x| x == b"\r\n\r\n").ok_or("invalid HTTP response")?;
     let entetes = core::str::from_utf8(&page[..fin]).unwrap_or("");
     let code: u32 = entetes.split(' ').nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
     let mut redir_n = 0;
@@ -718,7 +718,7 @@ impl Nav {
                         continue;
                     }
                     let Some(u) = resoudre(&base, h) else { continue };
-                    self.etat("chargement des styles…");
+                    self.etat("loading stylesheets...");
                     self.dessiner();
                     if let Some(t) = self.telecharger_texte(&u) {
                         nb += 1;
@@ -816,13 +816,13 @@ impl Nav {
             }
             match s {
                 dom::Source::Interne(t) => {
-                    rec(&mut charge, b'N', format!("script {} (dans la page)", k + 1).as_bytes());
+                    rec(&mut charge, b'N', format!("script {} (inline)", k + 1).as_bytes());
                     rec(&mut charge, b'S', t.as_bytes());
                     nb += 1;
                 }
                 dom::Source::Lien(h) => {
                     let Some(u) = resoudre(url, h) else { continue };
-                    self.etat(&format!("chargement des scripts… ({}/{})", k + 1, total));
+                    self.etat(&format!("loading scripts... ({}/{})", k + 1, total));
                     self.dessiner();
                     if let Some(t) = self.telecharger_texte(&u) {
                         if charge.len() + t.len() > (4 << 20) - 100_000 {
@@ -835,22 +835,22 @@ impl Nav {
                 }
             }
         }
-        self.etat(&format!("JavaScript ({} scripts, programme isolé)…", nb));
+        self.etat(&format!("JavaScript ({} scripts, isolated process)...", nb));
         self.dessiner();
         match self.echange_js(1, 0, &charge) {
             Some((html, log, _)) if !html.is_empty() => {
                 self.debut_html_js = html.chars().take(400).collect();
                 self.dom = dom::analyser(html.as_bytes());
                 self.js_actif = true;
-                let erreurs = log.lines().filter(|l| l.starts_with("[erreur]")).count();
+                let erreurs = log.lines().filter(|l| l.starts_with("[error]")).count();
                 self.console_js = log;
                 if erreurs > 0 {
-                    format!("JS isolé : {} scripts, {} erreur{}", nb, erreurs, if erreurs > 1 { "s" } else { "" })
+                    format!("isolated JS: {} scripts, {} error{}", nb, erreurs, if erreurs > 1 { "s" } else { "" })
                 } else {
-                    format!("JS isolé : {} scripts", nb)
+                    format!("isolated JS: {} scripts", nb)
                 }
             }
-            _ => String::from("JS : pas de réponse du moteur"),
+            _ => String::from("JS: no response from engine"),
         }
     }
 
@@ -864,7 +864,7 @@ impl Nav {
                 }
                 if let Some(l) = log.lines().rev().find(|l| !l.trim().is_empty()) {
                     let l = String::from(l);
-                    self.etat(&format!("console : {}", l));
+                    self.etat(&format!("console: {}", l));
                 }
                 d & 1 != 0
             }
@@ -880,7 +880,7 @@ impl Nav {
             self.console_js.clear();
             self.debut_html_js.clear();
             self.page_interne(ACCUEIL);
-            self.etat("Cliquez dans la barre pour saisir une adresse ou lancer une recherche.");
+            self.etat("Click the address bar to enter a URL or search.");
             return;
         }
         let mut url = String::from(self.adresse());
@@ -889,11 +889,11 @@ impl Nav {
         }
         for _ in 0..6 {
             let Some(u) = analyser_url(&url) else {
-                self.etat("adresse invalide");
+                self.etat("invalid address");
                 return;
             };
             let https = u.https;
-            self.etat("chargement…");
+            self.etat("loading...");
             self.dessiner();
             let mut redir = [0u8; 512];
             match telecharger(&u, self.page, &mut redir) {
@@ -910,20 +910,20 @@ impl Nav {
                     self.url_page = url.clone();
                     self.remplacer_adresse(&url);
                     if est_image(&self.page[..taille]) {
-                        self.etat("décodage de l'image…");
+                        self.etat("decoding image...");
                         self.dessiner();
                         if let Some(img) = decoder(&self.page[..taille.min(images::MAX_OCTETS)]) {
                             let (iw, ih) = (img.w, img.h);
                             self.montrer_image(&url, img);
-                            let secu = if https { "HTTPS, certificat vérifié" } else { "HTTP non chiffré" };
-                            self.etat(&format!("{} — image {}×{} — {} Kio", secu, iw, ih, taille / 1024));
+                            let secu = if https { "HTTPS, certificate verified" } else { "HTTP unencrypted" };
+                            self.etat(&format!("{} — image {}×{} — {} KiB", secu, iw, ih, taille / 1024));
                             return;
                         }
                     }
                     let html = self.page[..taille].iter().take(2048).any(|&b| b == b'<');
                     self.js_actif = false;
                     let source_js = if html && self.js_autorise() && !self.js.is_null() { Some(self.page[..taille].to_vec()) } else { None };
-                    self.etat("analyse HTML…");
+                    self.etat("parsing HTML...");
                     self.dessiner();
                     self.dom = if html {
                         dom::analyser(&self.page[..taille])
@@ -936,32 +936,32 @@ impl Nav {
                         t.push_str("</pre></body></html>");
                         dom::analyser(t.as_bytes())
                     };
-                    self.etat("chargement CSS…");
+                    self.etat("loading CSS...");
                     self.dessiner();
                     let nb = self.charger_styles();
                     let info_js = match source_js {
                         Some(src) => self.executer_js(&src, &url),
-                        None => String::from(if self.js_autorise() { "JS indisponible" } else { "sans JavaScript" }),
+                        None => String::from(if self.js_autorise() { "JS unavailable" } else { "no JavaScript" }),
                     };
-                    self.etat("mise en page…");
+                    self.etat("layout...");
                     self.dessiner();
                     self.recalculer();
                     self.charger_images();
-                    self.etat("mise en page finale…");
+                    self.etat("final layout...");
                     self.dessiner();
                     self.defil = 0;
                     // Recalcul après images : seulement si au moins une image a été décodée.
                     if self.images.par_url.iter().any(|(_, i)| i.is_some()) {
                         self.recalculer();
                     }
-                    let secu = if https { "HTTPS, certificat vérifié" } else { "HTTP non chiffré" };
+                    let secu = if https { "HTTPS, certificate verified" } else { "HTTP unencrypted" };
                     let e = format!(
-                        "{} — code {} — {} Kio — {} feuille{} CSS — {} liens — sans cookie — {}",
+                        "{} — HTTP {} — {} KiB — {} stylesheet{} — {} links — no cookies — {}",
                         secu,
                         code,
                         taille / 1024,
                         nb,
-                        if nb > 1 { "s" } else { "" },
+                        if nb == 1 { "" } else { "s" },
                         self.rendu.liens.len(),
                         info_js
                     );
@@ -971,7 +971,7 @@ impl Nav {
                 Err(e) => {
                     self.securite = 0;
                     let html = format!(
-                        "<html><body style=\"font-family:sans-serif;margin:0;background:#f5f5f7;color:#1d1d1f\"><div style=\"max-width:560px;margin:80px auto;padding:32px;background:#fff;border-radius:14px;border:1px solid #e5e5ea\"><h1 style=\"margin-top:0\">Page indisponible</h1><p>{}</p><p style=\"color:#86868b\">{}</p></div></body></html>",
+                        "<html><body style=\"font-family:sans-serif;margin:0;background:#f5f5f7;color:#1d1d1f\"><div style=\"max-width:560px;margin:80px auto;padding:32px;background:#fff;border-radius:14px;border:1px solid #e5e5ea\"><h1 style=\"margin-top:0\">Page unavailable</h1><p>{}</p><p style=\"color:#86868b\">{}</p></div></body></html>",
                         e,
                         url.replace('<', "&lt;")
                     );
@@ -981,7 +981,7 @@ impl Nav {
                 }
             }
         }
-        self.etat("trop de redirections");
+        self.etat("too many redirects");
     }
 
     fn memoriser(&mut self, ancienne: String) {
@@ -1082,7 +1082,7 @@ impl Nav {
         }
         let a = core::str::from_utf8(&self.adresse[..self.adresse_n]).unwrap_or("");
         if largeur_adresse > 0 {
-            let texte = if a.is_empty() { "Adresse ou recherche" } else { &a[debut..] };
+            let texte = if a.is_empty() { "Address or search" } else { &a[debut..] };
             t.ecrire(xa, 31, texte, if self.saisie { TEXTE } else { DOUX }, &UI, largeur_adresse);
             if self.saisie && !self.selection {
                 let wc = UI.largeur(&a[debut..self.curseur]);
@@ -1110,9 +1110,9 @@ impl Nav {
                     // console JavaScript (diagnostic)
                     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;");
                     let html = format!(
-                        "<html><body style=\"margin:0;background:#1c1c1e;color:#f2f2f7\"><div style=\"padding:20px\"><h2>Console JavaScript</h2><p style=\"color:#8e8e93\">{} — JS {}</p><pre>{}</pre><h3>Début du HTML renvoyé</h3><pre style=\"white-space:pre-wrap\">{}</pre></div></body></html>",
+                        "<html><body style=\"margin:0;background:#1c1c1e;color:#f2f2f7\"><div style=\"padding:20px\"><h2>JavaScript Console</h2><p style=\"color:#8e8e93\">{} — JS {}</p><pre>{}</pre><h3>HTML output preview</h3><pre style=\"white-space:pre-wrap\">{}</pre></div></body></html>",
                         esc(&self.url_page),
-                        if self.js_actif { "actif" } else { "inactif" },
+                        if self.js_actif { "enabled" } else { "disabled" },
                         esc(&self.console_js),
                         esc(&self.debut_html_js)
                     );
@@ -1163,7 +1163,7 @@ impl Nav {
                     self.remplacer_adresse(&url);
                     self.charger();
                 } else if !vide {
-                    self.etat("Adresse invalide ou recherche trop longue.");
+                    self.etat("Invalid address or search query too long.");
                 }
             }
             '\x1b' => self.quitter_saisie(),
@@ -1343,7 +1343,7 @@ fn recharger(t: &mut ros_user::dessin::Toile, cx: i32, cy: i32, c: u32) {
 pub extern "C" fn _start() -> ! {
     let Some(tas) = sys::mem_alloc(TAILLE_TAS) else { sys::exit(3) };
     unsafe { TAS.lock().init(tas, TAILLE_TAS) };
-    let Some(f) = Fenetre::ouvrir(ZONE, "Navigateur", L_INIT as u32, H_INIT as u32) else { sys::exit(1) };
+    let Some(f) = Fenetre::ouvrir(ZONE, "Browser", L_INIT as u32, H_INIT as u32) else { sys::exit(1) };
     let Some(p) = sys::mem_alloc(PAGE_MAX) else { sys::exit(2) };
     let mut nav = Nav {
         f,
@@ -1411,7 +1411,7 @@ pub extern "C" fn _start() -> ! {
     }
 }
 
-const ACCUEIL: &str = "<html><body style=\"margin:0;font-family:sans-serif;background:#f5f5f7;color:#1d1d1f\"><div style=\"max-width:620px;margin:70px auto;padding:0 24px\"><h1>Navigateur R OS</h1><p>Sans cookie, sans JavaScript, sans pistage. HTTPS avec certificats vérifiés : un certificat invalide bloque la page.</p><p style=\"color:#6e6e73\">Moteur maison : HTML, CSS, images PNG JPEG GIF BMP, flex, grille, tableaux.</p></div></body></html>";
+const ACCUEIL: &str = "<html><body style=\"margin:0;font-family:sans-serif;background:#f5f5f7;color:#1d1d1f\"><div style=\"max-width:620px;margin:70px auto;padding:0 24px\"><h1>R OS Browser</h1><p>No cookies, no JavaScript by default, no tracking. HTTPS with verified certificates: an invalid certificate blocks the page.</p><p style=\"color:#6e6e73\">Custom engine: HTML, CSS, PNG/JPEG/GIF/BMP images, flex, grid, tables.</p></div></body></html>";
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {

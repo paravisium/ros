@@ -59,20 +59,20 @@ pub enum Object {
 impl Object {
     pub fn nom(&self) -> &'static str {
         match self {
-            Object::Empty => "vide",
-            Object::Console => "écran",
-            Object::Endpoint(_) => "point de rendez-vous IPC",
-            Object::Keyboard => "clavier",
-            Object::SysInfo => "informations système",
-            Object::Power => "redémarrage",
-            Object::NetPort(_) => "port réseau UDP",
-            Object::Secret => "clé secrète",
-            Object::Framebuffer => "écran graphique",
-            Object::Input => "entrées (clavier, souris)",
-            Object::SharedMem(_) => "mémoire partagée",
-            Object::Files => "fichiers",
-            Object::TcpPort(_) => "port réseau TCP",
-            Object::NetClient => "client réseau (TCP sortant, DNS)",
+            Object::Empty => "empty",
+            Object::Console => "console",
+            Object::Endpoint(_) => "IPC endpoint",
+            Object::Keyboard => "keyboard",
+            Object::SysInfo => "system info",
+            Object::Power => "reboot",
+            Object::NetPort(_) => "UDP network port",
+            Object::Secret => "secret key",
+            Object::Framebuffer => "framebuffer",
+            Object::Input => "input (keyboard, mouse)",
+            Object::SharedMem(_) => "shared memory",
+            Object::Files => "files",
+            Object::TcpPort(_) => "TCP network port",
+            Object::NetClient => "network client (outbound TCP, DNS)",
         }
     }
 }

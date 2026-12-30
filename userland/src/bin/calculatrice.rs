@@ -67,8 +67,8 @@ fn parse(s: &str) -> i64 {
 
 fn ecrire_nb(buf: &mut [u8; 24], v: i64) -> usize {
     if v == i64::MIN {
-        buf[..6].copy_from_slice(b"erreur");
-        return 6;
+        buf[..5].copy_from_slice(b"error");
+        return 5;
     }
     let neg = v < 0;
     let x = if neg { -v } else { v };
@@ -141,7 +141,7 @@ impl Calc {
             b'/' => {
                 if b == 0 {
                     self.erreur = true;
-                    self.poser("erreur");
+                    self.poser("error");
                     return;
                 }
                 self.acc.saturating_mul(ECH) / b
@@ -283,7 +283,7 @@ impl Calc {
         let (w, h) = (self.f.toile.w, self.f.toile.h);
         let t = &mut self.f.toile;
         t.rect(0, 0, w, h, FOND);
-        t.ecrire(16, 24, if self.mem_on { "Calculatrice  M" } else { "Calculatrice" }, DOUX, &PETIT, 200);
+        t.ecrire(16, 24, if self.mem_on { "Calculator  M" } else { "Calculator" }, DOUX, &PETIT, 200);
         let s = core::str::from_utf8(&self.aff[..self.n]).unwrap_or("0");
         let lw = TITRE.largeur(s);
         t.ecrire((w - 16 - lw).max(16), 62, s, TEXTE, &TITRE, w - 32);
@@ -316,7 +316,7 @@ impl Calc {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
-    let Some(f) = Fenetre::ouvrir(0, "Calculatrice", 280, 460) else { sys::exit(1) };
+    let Some(f) = Fenetre::ouvrir(0, "Calculator", 280, 460) else { sys::exit(1) };
     let mut c = Calc { f, aff: [0; 24], n: 1, acc: 0, op: 0, frais: true, erreur: false, mem: 0, mem_on: false };
     c.aff[0] = b'0';
     c.dessiner();

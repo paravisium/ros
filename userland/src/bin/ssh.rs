@@ -80,7 +80,7 @@ struct Coquille;
 impl Shell for Coquille {
     fn exec(&mut self, ligne: &str, out: &mut dyn Write) -> Action {
         if !ligne.is_empty() {
-            print!(ECRAN, "[ssh] commande : « {} »\n", ligne);
+            print!(ECRAN, "[ssh] command: \"{}\"\n", ligne);
         }
         cmd::run(ligne, out, &cmd::Caps { infos: INFOS, fichiers: Some(FICHIERS) })
     }
@@ -121,7 +121,7 @@ impl Shell for Coquille {
 pub extern "C" fn _start() -> ! {
     let mut secret = [0u8; 32];
     if sys::secret(SECRET, &mut secret) < 0 {
-        print!(ECRAN, "[ssh] pas de clé secrète : service arrêté\n");
+        print!(ECRAN, "[ssh] no secret key: service stopped\n");
         sys::exit(1);
     }
     // Clé d'hôte stable d'un démarrage à l'autre, dérivée de la clé secrète.
@@ -143,7 +143,7 @@ pub extern "C" fn _start() -> ! {
     let Some(mem) = sys::mem_alloc(core::mem::size_of::<Tampons>()) else { sys::exit(2) };
     let t = unsafe { &mut *(mem as *mut Tampons) };
     let cfg = Config { graine_hote: graine, cles_autorisees: &cles[..n], alea: sys::random_u64 };
-    print!(ECRAN, "[ssh] à l'écoute sur le port 22 ({} clé(s) autorisée(s), authentification par clé uniquement)\n", n);
+    print!(ECRAN, "[ssh] listening on port 22 ({} authorized key(s), public-key auth only)\n", n);
 
     let mut generation = 0u64;
     loop {
@@ -156,14 +156,14 @@ pub extern "C" fn _start() -> ! {
                 sys::sleep_ms(300);
                 sys::reboot(ALIM);
             }
-            Ok(_) => print!(ECRAN, "[ssh] session terminée\n"),
-            Err(e) => print!(ECRAN, "[ssh] session interrompue : {}\n", e),
+            Ok(_) => print!(ECRAN, "[ssh] session ended\n"),
+            Err(e) => print!(ECRAN, "[ssh] session interrupted: {}\n", e),
         }
     }
 }
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
-    print!(ECRAN, "[ssh] panique\n");
+    print!(ECRAN, "[ssh] panic\n");
     sys::exit(101)
 }

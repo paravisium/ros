@@ -200,7 +200,7 @@ pub fn init(secteurs: u64) {
     }
     let n = (0..ENTREES).filter(|&i| fs.entree(i)[0] == 1).count();
     kprintln!(
-        "RFS       : monté — {} fichier(s), {} Kio libres sur {} Kio",
+        "RFS       : mounted — {} file(s), {} KiB free of {} KiB",
         n,
         fs.libres() * 4,
         (fs.total - DATA_START) * 4
@@ -218,13 +218,13 @@ pub fn lister(out: &mut crate::info::Buf) -> bool {
     let Some(fs) = g.as_ref() else { return false };
     let mut n = 0;
     for i in (0..ENTREES).filter(|&i| fs.entree(i)[0] == 1) {
-        let _ = writeln!(out, "  {:<40} {:>8} octets", fs.nom(i), fs.champ(i, 44));
+        let _ = writeln!(out, "  {:<40} {:>8} bytes", fs.nom(i), fs.champ(i, 44));
         n += 1;
     }
     if n == 0 {
-        let _ = writeln!(out, "  (aucun fichier)");
+        let _ = writeln!(out, "  (no files)");
     }
-    let _ = writeln!(out, "{} fichier(s) — {} Kio libres sur {} Kio", n, fs.libres() * 4, (fs.total - DATA_START) * 4);
+    let _ = writeln!(out, "{} file(s) — {} KiB free of {} KiB", n, fs.libres() * 4, (fs.total - DATA_START) * 4);
     true
 }
 

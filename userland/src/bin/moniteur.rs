@@ -59,16 +59,16 @@ fn couleur_charge(p: i32) -> u32 {
 
 /// Écrit « 12,3 % » (p en millièmes).
 fn pourcent(w: &mut Tampon, p: i32) {
-    let _ = write!(w, "{},{} %", p / 10, p % 10);
+    let _ = write!(w, "{}.{}%", p / 10, p % 10);
 }
 
 fn memoire(w: &mut Tampon, kio: u64) {
     if kio >= 10 * 1024 {
-        let _ = write!(w, "{} Mio", kio / 1024);
+        let _ = write!(w, "{} MiB", kio / 1024);
     } else if kio >= 1024 {
-        let _ = write!(w, "{},{} Mio", kio / 1024, (kio % 1024) * 10 / 1024);
+        let _ = write!(w, "{}.{} MiB", kio / 1024, (kio % 1024) * 10 / 1024);
     } else {
-        let _ = write!(w, "{} Kio", kio);
+        let _ = write!(w, "{} KiB", kio);
     }
 }
 
@@ -80,7 +80,7 @@ struct Ligne<'a> {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
-    let Some(mut f) = Fenetre::ouvrir(ZONE, "Système", L_INIT as u32, H_INIT as u32) else { sys::exit(1) };
+    let Some(mut f) = Fenetre::ouvrir(ZONE, "System", L_INIT as u32, H_INIT as u32) else { sys::exit(1) };
     let mut buf = [0u8; 3000];
     let mut proc_buf = [0u8; 3000];
     let mut prec_us = [0u64; MAX];
@@ -132,12 +132,12 @@ pub extern "C" fn _start() -> ! {
         let premiere = prec_t == 0;
         prec_t = t_us;
 
-        // --- Processeur
-        carte(&mut f, 16, 16, L - 32, 150, "PROCESSEUR");
+        // --- CPU
+        carte(&mut f, 16, 16, L - 32, 150, "CPU");
         if let Ok(cpu) = sys::sys_info(INFOS, info::CPU, &mut buf) {
             let s = core::str::from_utf8(cpu).unwrap_or("");
             if let Some(l0) = s.lines().next() {
-                f.toile.ecrire(32, 70, l0.trim_start_matches("Processeur : "), TEXTE, &UI_GRAS, L - 64);
+                f.toile.ecrire(32, 70, l0.trim_start_matches("CPU: "), TEXTE, &UI_GRAS, L - 64);
             }
         }
         let nc = n_idle.clamp(1, 8);
@@ -150,7 +150,7 @@ pub extern "C" fn _start() -> ! {
             f.toile.rect_arrondi(x, 88, bw, 62, 10, CASE, 255);
             let mut n = [0u8; 32];
             let mut w = Tampon::new(&mut n);
-            let _ = write!(w, "Cœur {}", k);
+            let _ = write!(w, "Core {}", k);
             f.toile.ecrire(x + 12, 110, w.texte(), DOUX, &PETIT, bw - 24);
             let mut n2 = [0u8; 32];
             let mut w2 = Tampon::new(&mut n2);
@@ -160,26 +160,26 @@ pub extern "C" fn _start() -> ! {
         }
         let _ = total;
 
-        // --- Mémoire
-        carte(&mut f, 16, 178, L - 32, 96, "MÉMOIRE");
+        // --- Memory
+        carte(&mut f, 16, 178, L - 32, 96, "MEMORY");
         if let Ok(m) = sys::sys_info(INFOS, info::MEM, &mut buf) {
             let s = core::str::from_utf8(m).unwrap_or("");
-            if let (Some(libre), Some(total)) = (nombre_apres(s, ":"), nombre_apres(s, "sur")) {
+            if let (Some(libre), Some(total)) = (nombre_apres(s, ":"), nombre_apres(s, "of")) {
                 let util = total.saturating_sub(libre);
                 let mut n = [0u8; 96];
                 let mut w = Tampon::new(&mut n);
-                let _ = write!(w, "{} Mio utilisés sur {} Mio", util, total);
+                let _ = write!(w, "{} MiB used of {} MiB", util, total);
                 f.toile.ecrire(32, 228, w.texte(), TEXTE, &UI_GRAS, L - 64);
                 jauge(&mut f, 32, 244, L - 64, 8, (util * 1000 / total.max(1)) as i32, BLEU);
             }
         }
 
-        // --- Programmes
+        // --- Programs
         let y0 = 286;
-        carte(&mut f, 16, y0, L - 32, H - y0 - 16, "PROGRAMMES");
+        carte(&mut f, 16, y0, L - 32, H - y0 - 16, "PROGRAMS");
         let (cx_cpu, cx_mem) = (L - 300, L - 130);
-        f.toile.ecrire(cx_cpu, y0 + 26, "PROCESSEUR", DOUX, &PETIT, 120);
-        f.toile.ecrire(cx_mem, y0 + 26, "MÉMOIRE", DOUX, &PETIT, 100);
+        f.toile.ecrire(cx_cpu, y0 + 26, "CPU", DOUX, &PETIT, 120);
+        f.toile.ecrire(cx_mem, y0 + 26, "MEMORY", DOUX, &PETIT, 100);
         let mut lignes: [Option<Ligne>; MAX + 1] = [const { None }; MAX + 1];
         let mut nl = 0;
         let (mut noyau_c, mut noyau_k) = (0, 0u64);
@@ -195,7 +195,7 @@ pub extern "C" fn _start() -> ! {
                 noyau_k += kio[id];
             }
         }
-        lignes[nl] = Some(Ligne { nom: "noyau (pilotes, réseau)", charge: noyau_c, kio: noyau_k });
+        lignes[nl] = Some(Ligne { nom: "kernel (drivers, network)", charge: noyau_c, kio: noyau_k });
         nl += 1;
         // tri : processeur décroissant, puis mémoire
         for i in 1..nl {

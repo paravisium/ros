@@ -123,7 +123,7 @@ fn executer(ctx: &mut Context, code: &str, nom: &str) -> Option<JsValue> {
         }
         Err(e) => {
             let msg = e.to_string();
-            natifs::journal(&format!("[erreur] {} : {}", nom, msg.chars().take(300).collect::<String>()));
+            natifs::journal(&format!("[error] {}: {}", nom, msg.chars().take(300).collect::<String>()));
             let _ = ctx.run_jobs();
             None
         }
@@ -178,7 +178,7 @@ fn evenement(z: &Zone) {
         z.repondre(&[], 0);
         return;
     };
-    let r = executer(ctx, &format!("__ros_evenement('click', {})", cible), "événement");
+    let r = executer(ctx, &format!("__ros_evenement('click', {})", cible), "event");
     let empeche = r.map(|v| v.to_boolean()).unwrap_or(false);
     executer(ctx, "__ros_minuteurs(400)", "minuteurs");
     repondre_document(z, empeche as u32);

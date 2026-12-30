@@ -396,7 +396,7 @@ fn f_selection(_: &JsValue, a: &[JsValue], c: &mut Context) -> R {
     let tous = a.get_or_undefined(2).to_boolean();
     let sels = css::selecteurs(&sel);
     if sels.is_empty() {
-        return Err(JsNativeError::syntax().with_message(format!("sélecteur invalide : {}", sel)).into());
+        return Err(JsNativeError::syntax().with_message(format!("invalid selector: {}", sel)).into());
     }
     let d = &etat().d;
     let mut cand = Vec::new();

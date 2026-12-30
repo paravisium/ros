@@ -34,26 +34,26 @@ attendre() { # attend qu'un texte apparaisse N fois dans le journal
   echo "device_add usb-kbd,bus=xhci.0,id=kb" | socat - UNIX-CONNECT:build/monitor.sock >/dev/null 2>&1
   attendre "clavier    : port" 1
   sleep 0.3
-  taper "aide"
+  taper "help"
   taper "mem"
-  taper "taches"
-  taper "echo bonjour ros"
-  taper "ecrire note.txt bonjour persistant"
-  taper "fichiers"
-  taper "lire note.txt"
-  taper "supprimer absent.txt"
-  taper "plante"
+  taper "tasks"
+  taper "echo hello ros"
+  taper "write note.txt hello persistent"
+  taper "ls"
+  taper "cat note.txt"
+  taper "rm missing.txt"
+  taper "crash"
   attendre "ros> " 6
   taper "services"
-  taper "redemarrer"
+  taper "reboot"
 ) &
 timeout 90 $QEMU_CMD > "$LOG" 2>&1
 code=$?
 wait
 cat "$LOG"
 echo "----"
-for attendu in "aucun clavier pour l'instant" "clavier    : port" "Commandes :" "Mémoire physique" "terminal (utilisateur)" "bonjour ros" \
-               "RFS       :" "« note.txt » écrit" "note.txt .* 18 octets" "fichier introuvable" "tué par le noyau après une faute" "relances : 1" "redémarrage demandé par"; do
+for attendu in "aucun clavier pour l'instant" "clavier    : port" "Commands:" "Physical memory" "terminal (user)" "hello ros" \
+               "RFS       :" "\"note.txt\" written" "note.txt .* 16 bytes" "file not found" "killed by kernel after a fault" "restarts: 1" "redémarrage demandé par"; do
   if ! grep -aq "$attendu" "$LOG"; then
     echo "TEST : ÉCHEC (terminal : « $attendu » absent)"
     exit 1

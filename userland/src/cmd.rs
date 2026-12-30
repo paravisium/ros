@@ -51,25 +51,25 @@ pub struct Caps {
 
 pub fn help(out: &mut dyn Write) {
     let _ = out.write_str(
-        "Commandes :\n\
-         \x20 aide         cette liste\n\
-         \x20 version      version du système\n\
-         \x20 mem          mémoire physique\n\
-         \x20 cpu          processeur et cœurs\n\
-         \x20 taches       programmes en cours\n\
-         \x20 services     services et relances\n\
-         \x20 disque       disque SATA\n\
-         \x20 reseau       carte réseau\n\
-         \x20 temps        temps depuis le démarrage\n\
-         \x20 echo TEXTE   répète le texte\n\
-         \x20 fichiers     liste les fichiers (RFS)\n\
-         \x20 lire NOM     affiche un fichier\n\
-         \x20 ecrire NOM TEXTE  crée / remplace un fichier\n\
-         \x20 supprimer NOM     supprime un fichier\n\
-         \x20 effacer      efface l'écran\n\
-         \x20 plante       provoque une faute (le noyau tue le programme et le relance)\n\
-         \x20 quitter      termine le programme (le gestionnaire le relance)\n\
-         \x20 redemarrer   redémarre la machine\n",
+        "Commands:\n\
+         \x20 help         this list\n\
+         \x20 version      system version\n\
+         \x20 mem          physical memory\n\
+         \x20 cpu          processor and cores\n\
+         \x20 tasks        running programs\n\
+         \x20 services     services and restarts\n\
+         \x20 disk         SATA disk\n\
+         \x20 net          network interface\n\
+         \x20 uptime       time since boot\n\
+         \x20 echo TEXT    print text\n\
+         \x20 ls           list files (RFS)\n\
+         \x20 cat NAME     display a file\n\
+         \x20 write NAME TEXT   create / overwrite a file\n\
+         \x20 rm NAME      delete a file\n\
+         \x20 clear        clear screen\n\
+         \x20 crash        trigger a fault (kernel kills and restarts the task)\n\
+         \x20 exit         terminate program (manager restarts it)\n\
+         \x20 reboot       reboot machine\n",
     );
 }
 
@@ -80,7 +80,7 @@ fn show(out: &mut dyn Write, c: &Caps, what: u64) {
             let _ = out.write_str(core::str::from_utf8(t).unwrap_or("?"));
         }
         Err(e) => {
-            let _ = writeln!(out, "erreur : {}", error_name(e));
+            let _ = writeln!(out, "error: {}", error_name(e));
         }
     }
 }
@@ -92,21 +92,21 @@ pub fn run(line: &str, out: &mut dyn Write, c: &Caps) -> Action {
     };
     match cmd {
         "" => {}
-        "aide" | "help" => help(out),
+        "help" | "aide" => help(out),
         "version" => {
-            let _ = writeln!(out, "R OS v0.1.0 — noyau Rcore (x86_64, UEFI)");
+            let _ = writeln!(out, "R OS v0.1.0 — Rcore kernel (x86_64, UEFI)");
         }
         "mem" => show(out, c, info::MEM),
         "cpu" => show(out, c, info::CPU),
-        "taches" => show(out, c, info::TASKS),
+        "tasks" | "taches" => show(out, c, info::TASKS),
         "services" => show(out, c, info::SERVICES),
-        "disque" => show(out, c, info::DISK),
-        "reseau" => show(out, c, info::NET),
-        "temps" => show(out, c, info::UPTIME),
+        "disk" | "disque" => show(out, c, info::DISK),
+        "net" | "reseau" => show(out, c, info::NET),
+        "uptime" | "temps" => show(out, c, info::UPTIME),
         "echo" => {
             let _ = writeln!(out, "{}", args);
         }
-        "fichiers" | "ls" => match c.fichiers {
+        "ls" | "fichiers" => match c.fichiers {
             Some(f) => {
                 let mut buf = [0u8; 3000];
                 match fs_list(f, &mut buf) {
@@ -114,74 +114,74 @@ pub fn run(line: &str, out: &mut dyn Write, c: &Caps) -> Action {
                         let _ = out.write_str(core::str::from_utf8(t).unwrap_or("?"));
                     }
                     Err(e) => {
-                        let _ = writeln!(out, "erreur : {}", error_name(e));
+                        let _ = writeln!(out, "error: {}", error_name(e));
                     }
                 }
             }
             None => {
-                let _ = writeln!(out, "pas de poignée « fichiers » pour ce programme");
+                let _ = writeln!(out, "no \"files\" capability for this program");
             }
         },
-        "lire" | "cat" => match c.fichiers {
+        "cat" | "lire" => match c.fichiers {
             Some(f) => {
                 let mut buf = [0u8; 2048];
                 match fs_read(f, args, &mut buf) {
                     Ok(t) => {
-                        let _ = out.write_str(core::str::from_utf8(t).unwrap_or("(contenu non UTF-8)"));
+                        let _ = out.write_str(core::str::from_utf8(t).unwrap_or("(non UTF-8 content)"));
                         if !t.ends_with(b"\n") {
                             let _ = out.write_str("\n");
                         }
                     }
                     Err(e) => {
-                        let _ = writeln!(out, "erreur : {}", error_name(e));
+                        let _ = writeln!(out, "error: {}", error_name(e));
                     }
                 }
             }
             None => {
-                let _ = writeln!(out, "pas de poignée « fichiers » pour ce programme");
+                let _ = writeln!(out, "no \"files\" capability for this program");
             }
         },
-        "ecrire" => match (c.fichiers, args.split_once(' ')) {
+        "write" | "ecrire" => match (c.fichiers, args.split_once(' ')) {
             (Some(f), Some((nom, texte))) => {
                 let r = fs_write(f, nom, texte.as_bytes());
                 if r < 0 {
-                    let _ = writeln!(out, "erreur : {}", error_name(r));
+                    let _ = writeln!(out, "error: {}", error_name(r));
                 } else {
-                    let _ = writeln!(out, "« {} » écrit ({} octets)", nom, r);
+                    let _ = writeln!(out, "\"{}\" written ({} bytes)", nom, r);
                 }
             }
             (None, _) => {
-                let _ = writeln!(out, "pas de poignée « fichiers » pour ce programme");
+                let _ = writeln!(out, "no \"files\" capability for this program");
             }
             _ => {
-                let _ = writeln!(out, "usage : ecrire NOM TEXTE");
+                let _ = writeln!(out, "usage: write NAME TEXT");
             }
         },
-        "supprimer" | "rm" => match c.fichiers {
+        "rm" | "supprimer" => match c.fichiers {
             Some(f) => {
                 let r = fs_delete(f, args);
                 if r < 0 {
-                    let _ = writeln!(out, "erreur : {}", error_name(r));
+                    let _ = writeln!(out, "error: {}", error_name(r));
                 } else {
-                    let _ = writeln!(out, "« {} » supprimé", args);
+                    let _ = writeln!(out, "\"{}\" deleted", args);
                 }
             }
             None => {
-                let _ = writeln!(out, "pas de poignée « fichiers » pour ce programme");
+                let _ = writeln!(out, "no \"files\" capability for this program");
             }
         },
-        "effacer" | "clear" => {
+        "clear" | "effacer" => {
             let _ = out.write_str("\x0c");
         }
-        "plante" => {
-            let _ = writeln!(out, "Lecture de la mémoire du noyau…");
+        "crash" | "plante" => {
+            let _ = writeln!(out, "Reading kernel memory...");
             let v = unsafe { core::ptr::read_volatile(0xffff_ffff_8000_0000u64 as *const u64) };
-            let _ = writeln!(out, "(impossible : {:#x})", v);
+            let _ = writeln!(out, "(impossible: {:#x})", v);
         }
-        "quitter" | "exit" => return Action::Quit,
-        "redemarrer" | "reboot" => return Action::Reboot,
+        "exit" | "quitter" => return Action::Quit,
+        "reboot" | "redemarrer" => return Action::Reboot,
         _ => {
-            let _ = writeln!(out, "commande inconnue : « {} » (tapez aide)", cmd);
+            let _ = writeln!(out, "unknown command: \"{}\" (type help)", cmd);
         }
     }
     Action::Continue

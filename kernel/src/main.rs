@@ -383,7 +383,7 @@ fn phase3(mhz: u64, ncpu: usize) {
 
     // 6. IPC client/serveur sur le même cœur.
     let ep = ipc::new_endpoint();
-    let _srv = user::spawn("serveur", user::server(), &[Cap::new(Object::Endpoint(ep), R_RECV)], on(1), false);
+    let _srv = user::spawn("ipc-server", user::server(), &[Cap::new(Object::Endpoint(ep), R_RECV)], on(1), false);
     let cl = user::spawn("client", user::client(), &[Cap::new(Object::Endpoint(ep), R_SEND)], on(1), false);
     wait_dead(&[cl], 10_000);
     assert_eq!(exit_code(cl), 0, "réponses IPC incorrectes");
@@ -397,7 +397,7 @@ fn phase3(mhz: u64, ncpu: usize) {
 
     // 7. IPC entre deux cœurs : le réveil passe par une IPI.
     let ep2 = ipc::new_endpoint();
-    let _srv2 = user::spawn("serveur-2", user::server(), &[Cap::new(Object::Endpoint(ep2), R_RECV)], on(2), false);
+    let _srv2 = user::spawn("ipc-server-2", user::server(), &[Cap::new(Object::Endpoint(ep2), R_RECV)], on(2), false);
     let cl2 = user::spawn("client-2", user::client(), &[Cap::new(Object::Endpoint(ep2), R_SEND)], on(3), false);
     wait_dead(&[cl2], 20_000);
     assert_eq!(exit_code(cl2), 0, "réponses IPC inter-cœurs incorrectes");

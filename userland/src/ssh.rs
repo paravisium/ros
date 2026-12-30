@@ -654,7 +654,7 @@ pub fn session<I: Io, S: Shell>(io: &mut I, t: &mut Tampons, cfg: &Config, sh: &
                 let mut jw = crate::cmd::Tampon::new(&mut j);
                 if ok {
                     authentifie = true;
-                    let _ = write!(jw, "[ssh] connexion de « {} » (clé ed25519 vérifiée)", core::str::from_utf8(user).unwrap_or("?"));
+                    let _ = write!(jw, "[ssh] login from \"{}\" (ed25519 key verified)", core::str::from_utf8(user).unwrap_or("?"));
                     sh.journal(jw.texte());
                     s.paquet(|w| {
                         w.u8(52);
@@ -763,7 +763,7 @@ pub fn session<I: Io, S: Shell>(io: &mut I, t: &mut Tampons, cfg: &Config, sh: &
                     })?;
                 }
                 if typ == b"shell" {
-                    let accueil = b"R OS v0.1.0 \xe2\x80\x94 noyau Rcore (session SSH chiffr\xc3\xa9e)\nTapez \xc2\xab aide \xc2\xbb pour la liste des commandes, \xc2\xab quitter \xc2\xbb pour sortir.\n\nros> ";
+                    let accueil = b"R OS v0.1.0 \xe2\x80\x94 Rcore kernel (encrypted SSH session)\nType \"help\" for the list of commands, \"exit\" to quit.\n\nros> ";
                     s.donnees(pair, accueil, pty)?;
                 }
             }

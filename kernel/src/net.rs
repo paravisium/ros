@@ -567,7 +567,7 @@ pub fn describe(out: &mut crate::info::Buf) {
             break g;
         }
         if cpu::now_us() - t > 200_000 {
-            let _ = writeln!(out, "Réseau : VERROU OCCUPÉ depuis plus de 200 ms (journal envoyé {} / {} octets)",
+            let _ = writeln!(out, "Network: LOCK BUSY for >200 ms (log sent {} / {} bytes)",
                 SENT.load(Ordering::Relaxed), console::log_total());
             return;
         }
@@ -577,33 +577,33 @@ pub fn describe(out: &mut crate::info::Buf) {
             let l = net.nic.link();
             let _ = writeln!(
                 out,
-                "Carte : RTL8168 {:02x}:{:02x}.{} MAC {} — lien {} ({} Mb/s)",
+                "NIC: RTL8168 {:02x}:{:02x}.{} MAC {} — link {} ({} Mb/s)",
                 net.nic.pci.bus,
                 net.nic.pci.dev,
                 net.nic.pci.func,
                 Mac(&net.nic.mac),
-                if l.up { "actif" } else { "COUPÉ" },
+                if l.up { "up" } else { "DOWN" },
                 l.mbps
             );
-            let _ = writeln!(out, "  IP {} — journal envoyé à {}:{}", IpFmt(&net.ip), IpFmt(&net.dst), net.port);
+            let _ = writeln!(out, "  IP {} — log sent to {}:{}", IpFmt(&net.ip), IpFmt(&net.dst), net.port);
             if let Some(gw) = net.gw {
-                let _ = writeln!(out, "  passerelle {} — DNS {}", IpFmt(&gw), IpFmt(&DNS.lock()));
+                let _ = writeln!(out, "  gateway {} — DNS {}", IpFmt(&gw), IpFmt(&DNS.lock()));
             }
             let _ = writeln!(
                 out,
-                "  trames émises {}, reçues {} — émissions bloquées {}, réinitialisations {}",
+                "  tx frames {}, rx {} — tx stalls {}, resets {}",
                 net.nic.tx_count,
                 net.nic.rx_count,
                 net.nic.tx_stalls,
                 net.nic.tx_resets
             );
             let (isr, cmd, misc, mcu) = net.nic.regs();
-            let _ = writeln!(out, "  registres : ISR={:#06x} CMD={:#04x} MISC={:#010x} MCU={:#04x}", isr, cmd, misc, mcu);
-            let _ = writeln!(out, "  journal : {} octets envoyés sur {}", SENT.load(Ordering::Relaxed), console::log_total());
-            let _ = writeln!(out, "  réinitialisations par la surveillance : {}", REINITS.load(Ordering::Relaxed));
+            let _ = writeln!(out, "  registers: ISR={:#06x} CMD={:#04x} MISC={:#010x} MCU={:#04x}", isr, cmd, misc, mcu);
+            let _ = writeln!(out, "  log: {} bytes sent of {}", SENT.load(Ordering::Relaxed), console::log_total());
+            let _ = writeln!(out, "  watchdog resets: {}", REINITS.load(Ordering::Relaxed));
         }
         None => {
-            let _ = writeln!(out, "Réseau inactif.");
+            let _ = writeln!(out, "Network inactive.");
         }
     }
 }

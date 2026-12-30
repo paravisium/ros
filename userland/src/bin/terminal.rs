@@ -21,9 +21,9 @@ const LIGNE_MAX: usize = 120;
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     sys::write(ECRAN, b"\x0c");
-    print!(ECRAN, "R OS v0.1.0 — noyau Rcore\n");
-    print!(ECRAN, "Terminal en espace utilisateur (ring 3), 4 poignées : écran, clavier, infos, redémarrage.\n");
-    print!(ECRAN, "Tapez « aide » pour la liste des commandes.\n\n");
+    print!(ECRAN, "R OS v0.1.0 — Rcore kernel\n");
+    print!(ECRAN, "Userspace terminal (ring 3), 4 capabilities: screen, keyboard, sysinfo, reboot.\n");
+    print!(ECRAN, "Type \"help\" for the list of commands.\n\n");
 
     let mut ligne = [0u8; LIGNE_MAX * 4];
     loop {
@@ -40,7 +40,7 @@ fn lire_ligne(buf: &mut [u8]) -> usize {
     let mut nb_car = 0;
     loop {
         let Some(c) = sys::read_key(CLAVIER) else {
-            print!(ECRAN, "\n(clavier indisponible)\n");
+            print!(ECRAN, "\n(keyboard unavailable)\n");
             sys::sleep_ms(1000);
             continue;
         };
@@ -78,19 +78,19 @@ fn executer(ligne: &str) {
     match cmd::run(ligne, &mut sys::Out(ECRAN), &caps) {
         cmd::Action::Continue => {}
         cmd::Action::Quit => {
-            print!(ECRAN, "Au revoir.\n");
+            print!(ECRAN, "Goodbye.\n");
             sys::exit(0);
         }
         cmd::Action::Reboot => {
-            print!(ECRAN, "Redémarrage…\n");
+            print!(ECRAN, "Rebooting...\n");
             let r = sys::reboot(ALIM);
-            print!(ECRAN, "refusé : {}\n", sys::error_name(r));
+            print!(ECRAN, "denied: {}\n", sys::error_name(r));
         }
     }
 }
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
-    print!(ECRAN, "\n[terminal] panique\n");
+    print!(ECRAN, "\n[terminal] panic\n");
     sys::exit(101)
 }

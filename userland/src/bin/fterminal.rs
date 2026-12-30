@@ -115,7 +115,7 @@ pub extern "C" fn _start() -> ! {
     let Some(mut f) = Fenetre::ouvrir(ZONE, "Terminal", L_INIT as u32, H_INIT as u32) else { sys::exit(1) };
     let Some(mem) = sys::mem_alloc(core::mem::size_of::<Terminal>()) else { sys::exit(2) };
     let t = unsafe { &mut *(mem as *mut Terminal) };
-    t.ecrire("Bienvenue dans R OS.\nCe terminal est un programme isolé : 3 poignées\n(sa fenêtre, infos système, redémarrage).\nTapez « aide » pour la liste des commandes.\n");
+    t.ecrire("Welcome to R OS.\nThis terminal is an isolated program: 3 capabilities\n(its window, system info, reboot).\nType \"help\" for the list of commands.\n");
     dessiner(&mut f, t);
     let mut focus = f.a_le_focus();
     loop {

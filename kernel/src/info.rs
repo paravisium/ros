@@ -41,7 +41,7 @@ pub fn render(what: u64, out: &mut Buf) -> bool {
             let (free, total) = pmm::stats();
             let _ = writeln!(
                 out,
-                "Mémoire physique : {} Mio libres sur {} Mio ({} pages de 4 Kio)",
+                "Physical memory: {} MiB free of {} MiB ({} 4 KiB pages)",
                 free * 4 / 1024,
                 total * 4 / 1024,
                 total
@@ -50,12 +50,12 @@ pub fn render(what: u64, out: &mut Buf) -> bool {
         CPU => {
             let c = cpu::CpuInfo::detect_brand();
             let n = smp::CPU_COUNT.load(Ordering::Relaxed) as usize;
-            let _ = writeln!(out, "Processeur : {} — {} cœurs, TSC {} MHz", c.brand(), n, mhz);
+            let _ = writeln!(out, "CPU: {} — {} cores, TSC {} MHz", c.brand(), n, mhz);
             for c in &smp::CPUS[..n] {
                 let t = c.ticks.load(Ordering::Relaxed);
                 let _ = writeln!(
                     out,
-                    "  cœur {} (x2APIC {}) : {} ticks, tâche courante n°{}",
+                    "  core {} (x2APIC {}): {} ticks, current task #{}",
                     c.index.load(Ordering::Relaxed),
                     c.lapic.load(Ordering::Relaxed),
                     t,
@@ -64,20 +64,20 @@ pub fn render(what: u64, out: &mut Buf) -> bool {
             }
         }
         TASKS_ => {
-            let _ = writeln!(out, "  n°  cœur  état       nom");
+            let _ = writeln!(out, "  id  core  state      name");
             for (i, t) in TASKS.iter().enumerate() {
                 let st = t.state.load(Ordering::Relaxed);
                 if st == sched::FREE {
                     continue;
                 }
                 let etat = match st {
-                    sched::READY => "prête",
-                    sched::RUNNING => "en cours",
-                    sched::BLOCKED => "en attente",
-                    sched::DEAD => "terminée",
+                    sched::READY => "ready",
+                    sched::RUNNING => "running",
+                    sched::BLOCKED => "blocked",
+                    sched::DEAD => "dead",
                     _ => "?",
                 };
-                let kind = if t.cr3.load(Ordering::Relaxed) != 0 { "utilisateur" } else { "noyau" };
+                let kind = if t.cr3.load(Ordering::Relaxed) != 0 { "user" } else { "kernel" };
                 let _ = writeln!(
                     out,
                     "  {:>2}  {:>4}  {:<10} {} ({})",
@@ -107,24 +107,24 @@ pub fn render(what: u64, out: &mut Buf) -> bool {
         DISK => match *DISK_INFO.lock() {
             Some((model, sectors, mbps, lat)) => {
                 let m = core::str::from_utf8(&model).unwrap_or("?").trim();
-                let _ = writeln!(out, "Disque SATA : « {} », {} Gio (lecture seule)", m, sectors * 512 >> 30);
-                let _ = writeln!(out, "  mesuré au démarrage : {} Mo/s séquentiel, {} µs par lecture 4 Kio", mbps, lat);
+                let _ = writeln!(out, "SATA disk: \"{}\", {} GiB (read-only)", m, sectors * 512 >> 30);
+                let _ = writeln!(out, "  measured at boot: {} MB/s sequential, {} µs per 4 KiB read", mbps, lat);
             }
             None => {
-                let _ = writeln!(out, "Aucun disque SATA.");
+                let _ = writeln!(out, "No SATA disk.");
             }
         },
         NET => net::describe(out),
         UPTIME => {
             let s = cpu::now_us() / 1_000_000;
-            let _ = writeln!(out, "Démarré depuis {} min {} s (compteur du processeur)", s / 60, s % 60);
+            let _ = writeln!(out, "Up {} min {} s (TSC)", s / 60, s % 60);
         }
         SERVICES => services::describe(out),
         HEURE => {
             let (j, jour, mois, h, m) = heure_locale();
-            const JOURS: [&str; 7] = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
-            const MOIS: [&str; 12] = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-            let _ = write!(out, "{} {} {} {:02}:{:02}", JOURS[j as usize], jour, MOIS[(mois - 1) as usize % 12], h, m);
+            const JOURS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            const MOIS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            let _ = write!(out, "{} {} {} {:02}:{:02}", JOURS[j as usize], MOIS[(mois - 1) as usize % 12], jour, h, m);
         }
         _ => return false,
     }

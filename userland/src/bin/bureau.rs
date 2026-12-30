@@ -73,8 +73,8 @@ struct Fenetre {
 }
 
 /// Icônes du Dock : (nom, action) ; action < NB_FEN = ouvrir la fenêtre, 99 = redémarrer.
-const DOCK: [(&str, usize); 7] = [("Terminal", 0), ("Navigateur", 2), ("Système", 1), ("À propos de R OS", 3), ("Notes", 4), ("Calculatrice", 5), ("Redémarrer", 99)];
-const MENUS: [(&str, usize); 6] = [("Terminal", 0), ("Navigateur", 2), ("Système", 1), ("À propos", 3), ("Notes", 4), ("Calculatrice", 5)];
+const DOCK: [(&str, usize); 7] = [("Terminal", 0), ("Browser", 2), ("System", 1), ("About R OS", 3), ("Notes", 4), ("Calculator", 5), ("Reboot", 99)];
+const MENUS: [(&str, usize); 6] = [("Terminal", 0), ("Browser", 2), ("System", 1), ("About", 3), ("Notes", 4), ("Calculator", 5)];
 
 struct Bureau {
     toile: Toile,
@@ -127,7 +127,7 @@ impl Bureau {
 
     fn titre(&self, i: usize, out: &mut [u8; 64]) -> usize {
         let t: &str = match self.fen[i].src {
-            Source::APropos => "À propos de R OS",
+            Source::APropos => "About R OS",
             Source::Zone(z) => match self.zones[z].as_ref() {
                 Some(zo) => {
                     let e = unsafe { &*zo.e };
@@ -387,10 +387,10 @@ impl Bureau {
                 let l = TITRE.largeur("R OS");
                 t.ecrire(cx - l / 2, by + 132, "R OS", TEXTE, &TITRE, bw);
                 for (k, (s, p, c)) in [
-                    ("Version 0.1.0 — noyau Rcore", &UI as &Police, TEXTE_INACTIF),
-                    ("Écrit de zéro en Rust, pour x86_64 (UEFI).", &UI, TEXTE),
-                    ("Chaque fenêtre est un programme isolé.", &PETIT, TEXTE_INACTIF),
-                    ("Il ne voit ni l'écran ni les autres fenêtres.", &PETIT, TEXTE_INACTIF),
+                    ("Version 0.1.0 — Rcore kernel", &UI as &Police, TEXTE_INACTIF),
+                    ("Written from scratch in Rust, for x86_64 (UEFI).", &UI, TEXTE),
+                    ("Each window runs in an isolated program.", &PETIT, TEXTE_INACTIF),
+                    ("It cannot see the screen or other windows.", &PETIT, TEXTE_INACTIF),
                 ]
                 .iter()
                 .enumerate()

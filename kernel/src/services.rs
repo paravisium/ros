@@ -108,7 +108,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(true),
     },
     Service {
-        name: "distant",
+        name: "remote",
         binary: user::distant,
         caps: DISTANT_CAPS,
         cpu: 2,
@@ -117,7 +117,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "bureau",
+        name: "desktop",
         binary: user::bureau,
         caps: BUREAU_CAPS,
         cpu: 3,
@@ -126,7 +126,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "fterminal",
+        name: "wterminal",
         binary: user::fterminal,
         caps: FTERMINAL_CAPS,
         cpu: 1,
@@ -135,7 +135,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "moniteur",
+        name: "monitor",
         binary: user::moniteur,
         caps: MONITEUR_CAPS,
         cpu: 2,
@@ -144,7 +144,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "navigateur",
+        name: "browser",
         binary: user::navigateur,
         caps: NAVIGATEUR_CAPS,
         cpu: 2,
@@ -162,7 +162,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "moteur-js",
+        name: "js-engine",
         binary: user::moteur_js,
         caps: MOTEUR_JS_CAPS,
         cpu: 2,
@@ -180,7 +180,7 @@ static SERVICES: [Service; 10] = [
         enabled: AtomicBool::new(false),
     },
     Service {
-        name: "calculatrice",
+        name: "calculator",
         binary: user::calculatrice,
         caps: CALC_CAPS,
         cpu: 1,
@@ -219,13 +219,13 @@ extern "C" fn manager(_: u64) -> ! {
             }
             let n = s.restarts.fetch_add(1, Ordering::Relaxed) + 1;
             if n > MAX_RESTARTS {
-                kprintln!("[services] « {} » terminé (code {}), trop de relances : abandon", s.name, code);
+                kprintln!("[services] \"{}\" exited (code {}), too many restarts: giving up", s.name, code);
                 continue;
             }
-            let why = if code == -100 { "tué par le noyau après une faute" } else { "terminé" };
+            let why = if code == -100 { "killed by kernel after a fault" } else { "exited" };
             // Au-delà de 3 relances, on espace : 1 s, 2 s, … (max 10 s).
             let delay = if n > 3 { (n as u64 - 3).min(10) * 1000 } else { 0 };
-            kprintln!("[services] « {} » {} (code {}) → relance n°{} dans {} ms", s.name, why, code, n, delay);
+            kprintln!("[services] \"{}\" {} (code {}) -> restart #{} in {} ms", s.name, why, code, n, delay);
             if delay > 0 {
                 sched::sleep_ms(delay);
             }
@@ -269,19 +269,19 @@ pub fn start(cpu: usize, gui: bool) {
 }
 
 pub fn describe(out: &mut Buf) {
-    let _ = writeln!(out, "Services (gestionnaire : relance automatique) :");
+    let _ = writeln!(out, "Services (manager: automatic restart):");
     for s in SERVICES.iter().filter(|s| s.enabled.load(Ordering::Relaxed)) {
         let id = s.task.load(Ordering::Relaxed);
         let _ = writeln!(
             out,
-            "  {:<10} tâche n°{:<3} relances : {:<3} poignées : {}",
+            "  {:<10} task #{:<3} restarts: {:<3} capabilities: {}",
             s.name,
             if id == sched::NONE { -1 } else { id as i64 },
             s.restarts.load(Ordering::Relaxed),
             s.caps.len()
         );
         for (h, c) in s.caps.iter().enumerate() {
-            let _ = writeln!(out, "      poignée {} : {}", h, c.obj.nom());
+            let _ = writeln!(out, "      handle {}: {}", h, c.obj.nom());
         }
     }
 }

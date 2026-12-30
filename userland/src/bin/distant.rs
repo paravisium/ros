@@ -75,7 +75,7 @@ fn repondre(key: &[u8; 32], seq: &str, texte: &[u8]) {
 pub extern "C" fn _start() -> ! {
     let mut key = [0u8; 32];
     if sys::secret(SECRET, &mut key) < 0 {
-        print!(ECRAN, "[distant] pas de clé secrète : service arrêté\n");
+        print!(ECRAN, "[remote] no secret key: service stopped\n");
         sys::exit(1);
     }
     let nonce = sys::random_u64();
@@ -83,7 +83,7 @@ pub extern "C" fn _start() -> ! {
     let _ = write!(nonce_txt, "{:016x}", nonce);
     let nonce_s = core::str::from_utf8(&nonce_txt.data[..nonce_txt.len]).unwrap_or("");
     let mut dernier_seq: u64 = 0;
-    print!(ECRAN, "[distant] à l'écoute sur le port UDP 5141 (commandes signées HMAC-SHA256)\n");
+    print!(ECRAN, "[remote] listening on UDP port 5141 (HMAC-SHA256 signed commands)\n");
 
     let mut buf = [0u8; 1472];
     loop {
@@ -119,32 +119,32 @@ pub extern "C" fn _start() -> ! {
         let _ = write!(signe, "CMD {} {} {}", n_recu, seq, commande);
         let attendu = hex(&key, &[&signe.data[..signe.len]]);
         if !eq_ct(mac.as_bytes(), &attendu) || n_recu != nonce_s {
-            print!(ECRAN, "[distant] message refusé (signature ou session invalide)\n");
-            sys::net_send(RESEAU, b"ERR authentification");
+            print!(ECRAN, "[remote] message rejected (invalid signature or session)\n");
+            sys::net_send(RESEAU, b"ERR auth");
             continue;
         }
         if seq <= dernier_seq {
-            print!(ECRAN, "[distant] message rejoué refusé (seq {})\n", seq);
-            sys::net_send(RESEAU, b"ERR rejeu");
+            print!(ECRAN, "[remote] replayed message rejected (seq {})\n", seq);
+            sys::net_send(RESEAU, b"ERR replay");
             continue;
         }
         dernier_seq = seq;
 
-        print!(ECRAN, "[distant] commande reçue : « {} »\n", commande);
+        print!(ECRAN, "[remote] command received: \"{}\"\n", commande);
         let mut sortie = Sortie::<4096>::new();
         let caps = cmd::Caps { infos: INFOS, fichiers: Some(5) };
         let action = cmd::run(commande.trim(), &mut sortie, &caps);
         match action {
             cmd::Action::Continue => repondre(&key, seq_s, &sortie.data[..sortie.len]),
             cmd::Action::Quit => {
-                repondre(&key, seq_s, "Service distant terminé (le gestionnaire le relance).\n".as_bytes());
+                repondre(&key, seq_s, "Remote service terminated (manager will restart it).\n".as_bytes());
                 sys::exit(0);
             }
             cmd::Action::Reboot => {
-                repondre(&key, seq_s, "Redémarrage…\n".as_bytes());
+                repondre(&key, seq_s, "Rebooting...\n".as_bytes());
                 sys::sleep_ms(200); // laisser partir la réponse
                 let r = sys::reboot(ALIM);
-                print!(ECRAN, "[distant] redémarrage refusé : {}\n", sys::error_name(r));
+                print!(ECRAN, "[remote] reboot denied: {}\n", sys::error_name(r));
             }
         }
     }
@@ -152,6 +152,6 @@ pub extern "C" fn _start() -> ! {
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
-    print!(ECRAN, "\n[distant] panique\n");
+    print!(ECRAN, "\n[remote] panic\n");
     sys::exit(101)
 }

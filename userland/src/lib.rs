@@ -218,13 +218,13 @@ pub fn sleep_ms(ms: u64) {
 
 pub fn error_name(e: i64) -> &'static str {
     match e {
-        -1 => "appel inconnu",
-        -2 => "poignée inexistante",
-        -3 => "droits insuffisants",
-        -4 => "adresse invalide",
-        -5 => "argument invalide",
-        ERR_FICHIER_ABSENT => "fichier introuvable",
-        _ => "erreur",
+        -1 => "unknown syscall",
+        -2 => "invalid handle",
+        -3 => "insufficient rights",
+        -4 => "invalid address",
+        -5 => "invalid argument",
+        ERR_FICHIER_ABSENT => "file not found",
+        _ => "error",
     }
 }
 

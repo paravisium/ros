@@ -187,7 +187,7 @@ impl Rfb {
                 self.u16(255);
                 self.u16(255);
                 self.ecrire(&[16, 8, 0, 0, 0, 0]);
-                let nom = "R OS — bureau à distance".as_bytes();
+                let nom = "R OS — remote desktop".as_bytes();
                 self.u32(nom.len() as u32);
                 self.ecrire(nom);
                 self.etat = 3;
